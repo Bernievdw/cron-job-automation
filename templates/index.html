@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Cron Automation Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body{font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial; margin: 1rem;}
+    .col {display:inline-block; vertical-align:top; width:48%; margin-right:2%;}
+    pre {background:#f6f8fa;padding:0.5rem;border-radius:6px; max-height:300px; overflow:auto;}
+  </style>
+</head>
+<body>
+  <h1>Cron Automation Dashboard</h1>
+  <p>Shows recent log tails and simple charts.</p>
+
+  <div class="col">
+    <h2>Backup log (tail)</h2>
+    <pre id="backup-log">{{ '\n'.join(backup_tail) }}</pre>
+  </div>
+
+  <div class="col">
+    <h2>System stats (tail)</h2>
+    <pre id="stats-log">{{ '\n'.join(stats_tail) }}</pre>
+  </div>
+
+  <div style="clear:both"></div>
+
+  <h3>Backup events chart (last 500 events)</h3>
+  <canvas id="backupChart" width="800" height="200"></canvas>
+
+<script>
+async function loadBackupEvents(){
+  const res = await fetch('/api/backup/events');
+  const events = await res.json();
+  const labels = events.slice(-50).map(e => e.ts || 'unknown');
+  const ok = events.slice(-50).filter(e=>e.status==='ok').map(()=>1);
+  const fail = events.slice(-50).filter(e=>e.status==='fail').map(()=>1);
+  const ctx = document.getElementById('backupChart').getContext('2d');
+  const chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        { label: 'Success (ok)', data: events.slice(-50).map(e=> e.status==='ok'?1:0) },
+        { label: 'Failure (fail)', data: events.slice(-50).map(e=> e.status==='fail'?1:0) }
+      ]
+    },
+    options: { responsive:true, scales: { x: { display:false } } }
+  });
+}
+loadBackupEvents();
+</script>
+</body>
+</html>
